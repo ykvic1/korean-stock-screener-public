@@ -33,6 +33,17 @@ jobs:
       - run: node --check scripts/short-term-codes.cjs
       - run: node scripts/test-preview.cjs
 
+  connected-health:
+    # No artifacts, writes, provider requests, or publication. Read existing personal Pages only.
+    if: github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node scripts/verify-connected.cjs
+
   stage:
     # Fail closed until the provider terms and the exact public fields are verified.
     if: vars.PUBLIC_V1_LAUNCH_APPROVED == 'true' && vars.PUBLIC_V1_ENABLED == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
