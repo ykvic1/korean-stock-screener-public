@@ -31,6 +31,7 @@ jobs:
           persist-credentials: false
       - run: python scripts/test-public-release.py -v
       - run: node --check scripts/short-term-codes.cjs
+      - run: node scripts/test-preview.cjs
 
   stage:
     # Fail closed until the provider terms and the exact public fields are verified.
