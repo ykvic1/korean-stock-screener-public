@@ -6,7 +6,11 @@ Requested destination: ykvic1/korean-stock-screener-public. The earlier /screene
 
 The main page is a usable preview with deterministically generated fictional names, codes, prices, scores and rank histories. It never fetches market data by default. The short-term menu demonstrates the original search controls and hypothetical plans; comparison, detailed scores and mobile layout are included. The explicit future `?view=live` path supports only verified allowed fields when a real rank file has been published. No actual production data is committed and no launch is assumed. Live publishing additionally requires the separate `PUBLIC_V1_LAUNCH_APPROVED=true` variable, not set during preview development. Do not enable it without an explicit launch decision.
 
+Local rank preview: choose a compatible `public-screener-1` JSON file from your device. The page validates and projects fields in memory, does not upload or persist the file, and can restore the fictional example. Detailed price-dependent filters remain disabled for files that contain only derived rank fields.
+
 ## Source review (2026-12-18; not an approval)
+
+The FSC listing and stock-quote catalog pages now identify KOGL Type 1 alongside third-party attribution/share-alike conditions. KOGL Type 1 expressly allows commercial and noncommercial use and modification with attribution; separate individualized permission is not required for uses already covered by the stated license. Where applicable, observe the additional listed third-party conditions. These terms do not automatically establish provenance or permission for independent upstream inputs. Official listings: https://www.data.go.kr/data/15094775/openapi.do and https://www.data.go.kr/data/15094808/openapi.do .
 
 | Scope | Evidence / unresolved |
 | --- | --- |
