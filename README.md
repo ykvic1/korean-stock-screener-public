@@ -1,6 +1,10 @@
-# Public V1.0 — isolated release destination
+# Public V1.0 — pre-release interface preview
 
 Requested destination: ykvic1/korean-stock-screener-public. The earlier /screener site is a separate repository, not this destination. No rankings are committed by this preparation; first publication requires verified source rights. Personal collection, scoring and 08:00 operations are unchanged.
+
+## Preview mode
+
+The main page is a usable preview with deterministically generated fictional names, codes, prices, scores and rank histories. It never fetches market data by default. The short-term menu demonstrates the original search controls and hypothetical plans; comparison, detailed scores and mobile layout are included. The explicit future `?view=live` path supports only verified allowed fields when a real rank file has been published. No actual production data is committed and no launch is assumed. Live publishing additionally requires the separate `PUBLIC_V1_LAUNCH_APPROVED=true` variable, not set during preview development. Do not enable it without an explicit launch decision.
 
 ## Source review (2026-12-18; not an approval)
 
