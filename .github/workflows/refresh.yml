@@ -2,9 +2,9 @@ name: Refresh Public V1 screener
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/refresh.yml', 'scripts/**', 'index.html']
+    paths: ['.github/workflows/refresh.yml', 'scripts/**', 'index.html', 'short-term.*']
   pull_request:
-    paths: ['.github/workflows/refresh.yml', 'scripts/**', 'index.html']
+    paths: ['.github/workflows/refresh.yml', 'scripts/**', 'index.html', 'short-term.*']
   schedule:
     - cron: '22,39,52 22 * * 1-5'
     - cron: '20 5 * * 1-5'
@@ -32,6 +32,8 @@ jobs:
       - run: python scripts/test-public-release.py -v
       - run: node --check scripts/short-term-codes.cjs
       - run: node scripts/test-preview.cjs
+      - run: node --check short-term.js
+      - run: node scripts/test-short-term-page.cjs
 
   connected-health:
     # No artifacts, writes, provider requests, or publication. Read existing personal Pages only.

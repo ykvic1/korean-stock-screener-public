@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const html=fs.readFileSync('short-term.html','utf8'),src=fs.readFileSync('short-term.js','utf8'),index=fs.readFileSync('index.html','utf8');
+const engine=src.split("const $=id=>document.getElementById(id);")[0].replace("'use strict';\n","").trim();
+assert.equal(engine,index.split("const connectedEngine=(()=>{")[1].split("return {selectSearchPrices,build,classifyContext,filterRows};})();")[0].trim());
+class E{constructor(){this.children=[];this.value='';this.textContent='';this.hidden=false}append(...a){this.children.push(...a)}replaceChildren(...a){this.children=a}addEventListener(){}}
+const ids={};for(const match of html.matchAll(/id="([^"]+)"/g))ids[match[1]]=new E();for(const [k,v] of Object.entries({kind:'all',money:'30',volume:'1.3',rr:'2',risk:'5'}))ids[k].value=v;
+const date='2026-12-17',fixture={status:'success',date,stocks:[{code:'999999',name:'Fixture',market:'KOSPI',price:1000,price_date:date,trading_eok:35,one_day_volume_ratio:2,patterns:['돌파'],obv_rising:true,v3_structural_stop_reference:{asof:date,ma20:990,ma60:1100,reference_line:970},reference_resistance:1080,stop_line:970}]};
+let requests=[];const context=vm.createContext({document:{getElementById:k=>ids[k],createElement:()=>new E(),addEventListener(){}},setInterval:()=>0,fetch:async u=>{requests.push(u);return{ok:true,json:async()=>fixture}}});
+vm.runInContext(src,context);
+setImmediate(()=>{assert.equal(requests[0],'https://ykvic1.github.io/korean-stock-screener/data.json');assert.equal(ids.total.textContent,'1종목');assert.equal(ids['default-count'].textContent,'1종목');assert.equal(ids.results.children.length,1);const flat=x=>[x.textContent,...x.children.flatMap(flat)];const rendered=flat(ids.results).join(' ');for(const label of ['참고 진입가','손절 참고가','1차 목표가','2차 목표가','예상 손실률','1차 목표 수익률','손익비','상세 분석','자동 산출 근거'])assert.ok(rendered.includes(label),label);assert.ok(!rendered.includes('거래대금 35억'));assert.ok(rendered.includes('거래대금 기본조건 충족'));console.log('PASS: full personal-equivalent short-term engine, source, render, price estimates, details and raw-value exclusion');});

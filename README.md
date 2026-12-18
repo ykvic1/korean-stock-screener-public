@@ -32,3 +32,7 @@ Official references:
 ## Independent cached publication (disabled)
 
 The separate server-side publication workflow, which would replicate ranking data in this repository, remains disabled by its rights and approval gates. The UI release does not assert third-party permission or set a rights record. Do not enable independent replication without verified source-specific terms. The read-only connected health job runs at Tue–Sat 07:22, 07:39, 07:52 and weekday 14:20 KST (subject to Actions schedule latency). Source data and proprietary scoring are not modified by this project.
+
+## Full short-term page
+
+The public short-term menu and legacy `?mode=short` now lead to `short-term.html`, using the personal screener's original layout, calculation and research-detail renderer. It reads the already-served personal market snapshot directly, independently of ranking coverage, and validates before replacing data. Shows derived entry/stop/first and second targets, loss/gain, ratio, observations, and 1/3/5-session candle follow-up. Separate raw close and trading-value figures are not reproduced; their validation and threshold states are shown. Refreshes on open, visibility return and every 30 minutes; retains last successful snapshot during page session. No personal repo changes.

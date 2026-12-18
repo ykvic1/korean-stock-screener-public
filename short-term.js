@@ -169,12 +169,12 @@ function render(){
  const summaryReasons=[...new Set([...(mode==='context'?types:[]),...reasons,...types,...contextEvidence].filter(Boolean))].slice(0,3);
  const brief=summaryReasons.join(' · ')||(p?'이동평균선 지지 후보':'추천 근거 미확인');
  card.append(el('p',brief,'reason-summary'));
- const priceInfo=[r.market,priceLabel+' '+(pos(r.price)?fmt(r.price)+'원':'미확인'),'거래대금 '+metric(r.trading_eok,'억'),'거래량 '+metric(r.one_day_volume_ratio,'배')].filter(Boolean).join(' · ');
+ const priceInfo=[r.market,'기준일 종가 '+(pricePending?'미확인':'확인'),'거래대금 기본조건 '+(r.trading_eok==null?'미확인':r.trading_eok>=defaults.money?'충족':'미충족'),'거래량 '+metric(r.one_day_volume_ratio,'배')].filter(Boolean).join(' · ');
  card.append(el('p',priceInfo,'sub'));
  const trade=el('div',null,'trade-grid'),prices=el('div',null,'price-grid'),metrics=el('div',null,'price-grid metrics');
  const secondCandidate=x.second?Math.round(x.second[1]):null;
  const second=p&&pos(secondCandidate)&&secondCandidate/p.e-1<=.25?secondCandidate:null;
- const priceItems=[['매수 진입가',p?.e,'entry'],['손절 참고가',p?.s,'loss'],['1차 목표가',p?.t,'gain'],['2차 목표가',second,'gain']];
+ const priceItems=[['참고 진입가',p?.e,'entry'],['손절 참고가',p?.s,'loss'],['1차 목표가',p?.t,'gain'],['2차 목표가',second,'gain']];
  for(const [label,v,cls] of priceItems){
   const d=el('div',null,'price-value');
   d.append(el('span',label),el('strong',pos(v)?fmt(v)+'원':'산출 불가',pos(v)?cls:'unavailable-value'));
@@ -193,7 +193,7 @@ function render(){
  const details=el('details',null,'stock-details');
  details.append(el('summary','상세 분석 · 산출 근거 · 관찰 내용'+(warnings.length?' · 위험 '+warnings.length+'건':'')));
  const detail=el('div',null,'detail-body');
- if(reasons.length)detail.append(el('p','추천 근거: '+reasons.join(' · '),'reason'));
+ if(reasons.length)detail.append(el('p','관찰 근거: '+reasons.join(' · '),'reason'));
  if(x.context){
   detail.append(el('p',types.length?types.join(' · '):'추세상 위치 유형 미확인','reason'));
   if(contextEvidence.length)detail.append(el('p',contextEvidence.join(' · '),'sub'));
@@ -208,29 +208,28 @@ function render(){
  }$('more').hidden=shown>=filtered.length;
 }
 $('search').onclick=search;$('more').onclick=()=>{shown+=30;render();};$('reset').onclick=()=>{$('query').value='';setFilters(defaults);search();};$('clear').onclick=()=>{$('query').value='';setFilters({kind:'all',money:0,volume:0,rr:0,risk:100});search();};$('query').addEventListener('keydown',e=>{if(e.key==='Enter')search();});
+let activeDate='',loading=false;
 async function load(){
- const options={cache:'no-store'};
- const market=await fetch('short-term-data.json',options);
- if(!market.ok)throw Error('자료 오류');
+ if(loading)return;loading=true;$('refresh').disabled=true;
+ const previous=$('status').textContent;
+ try{
+ const market=await fetch('https://ykvic1.github.io/korean-stock-screener/data.json',{cache:'no-store',credentials:'omit'});
+ if(!market.ok)throw Error('자료 HTTP '+market.status);
  const data=await market.json();
- if(data.status!=='success'||!Array.isArray(data.stocks)||!data.date)throw Error('자료 형식 오류');
- universe=selectSearchPrices(data);
- const available=universe.filter(r=>r.short_term_price_available).length;
- rows=build({...data,stocks:universe});
- const known=new Map(rows.map(x=>[x.r.code,x]));
- contextRows=universe.map(r=>{const x=known.get(r.code)||{r,plans:[],kinds:[],reasons:[],score:0};const context=classifyContext(r,data.date,x.kinds);return {...x,context,kinds:[...x.kinds,...context.kinds]};});
- const contexts=new Map(contextRows.map(x=>[x.r.code,x.context]));rows=rows.map(x=>({...x,context:contexts.get(x.r.code)}));
+ if(data.status!=='success'||!Array.isArray(data.stocks)||!data.stocks.length||data.stocks.length>10000||!/^\d{4}-\d{2}-\d{2}$/.test(data.date)||new Set(data.stocks.map(r=>r.code)).size!==data.stocks.length||!data.stocks.every(r=>/^[0-9A-Z]{6}$/.test(r.code)&&typeof r.name==='string'))throw Error('자료 형식 오류');
+ if(activeDate&&data.date<activeDate)throw Error('과거 기준일 자료 거부');
+ const nextUniverse=selectSearchPrices(data);
+ const available=nextUniverse.filter(r=>r.short_term_price_available).length;
+ const nextRows=build({...data,stocks:nextUniverse});
+ const known=new Map(nextRows.map(x=>[x.r.code,x]));
+ const nextContexts=nextUniverse.map(r=>{const x=known.get(r.code)||{r,plans:[],kinds:[],reasons:[],score:0};const context=classifyContext(r,data.date,x.kinds);return {...x,context,kinds:[...x.kinds,...context.kinds]};});
+ const contexts=new Map(nextContexts.map(x=>[x.r.code,x.context]));
+ universe=nextUniverse;contextRows=nextContexts;rows=nextRows.map(x=>({...x,context:contexts.get(x.r.code)}));activeDate=data.date;
  defaultCount=filterRows(rows,defaults).filter(x=>x.passes).length;
- const missingMoney=universe.filter(r=>r.trading_eok==null).length;
- const eligible=rows.filter(x=>x.plans.length).length;
- $('status').textContent=data.date+' 오전 게시본 종가 '+fmt(available)+'/'+fmt(universe.length)+'종목'+
-  (data.price_regular_session_verified===true?' · 원천 정규장 검증 완료':' · 원천 정규장 여부 별도 미검증')+
-  (available<universe.length?' · 기준일 종가 미확인 '+fmt(universe.length-available)+'종목':'')+
-  (missingMoney?' · 거래대금 미확인 '+fmt(missingMoney)+'종목':'');
- $('total').textContent=fmt(universe.length)+'종목';
- $('eligible').textContent=fmt(eligible)+'종목';
- $('default-count').textContent=fmt(defaultCount)+'종목';
- $('unavailable').textContent=fmt(universe.length-eligible)+'종목';
- search();
+ const missingMoney=universe.filter(r=>r.trading_eok==null).length,eligible=rows.filter(x=>x.plans.length).length;
+ $('status').textContent=data.date+' 오전 게시본 종가 '+fmt(available)+'/'+fmt(universe.length)+'종목'+(data.price_regular_session_verified===true?' · 원천 정규장 검증 완료':' · 원천 정규장 여부 별도 미검증')+(available<universe.length?' · 기준일 종가 미확인 '+fmt(universe.length-available)+'종목':'')+(missingMoney?' · 거래대금 미확인 '+fmt(missingMoney)+'종목':'');
+ $('total').textContent=fmt(universe.length)+'종목';$('eligible').textContent=fmt(eligible)+'종목';$('default-count').textContent=fmt(defaultCount)+'종목';$('unavailable').textContent=fmt(universe.length-eligible)+'종목';search();
+ }catch(e){$('status').textContent=activeDate?activeDate+' 마지막 정상 자료 유지 · 갱신 실패: '+e.message:'자료를 불러오지 못했습니다. '+e.message}
+ finally{loading=false;$('refresh').disabled=false}
 }
-load().catch(e=>{$('status').textContent='자료를 불러오지 못했습니다. '+e.message;});
+$('refresh').onclick=load;load();setInterval(()=>{if(!document.hidden)load()},30*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
