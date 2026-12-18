@@ -32,6 +32,11 @@ class RightsTests(unittest.TestCase):
         self.doc["sources"]["actual_money"]["public_derived_outputs_allowed"]=False; self.assertRejected(self.doc)
     def test_expired(self):
         self.doc["sources"]["market_history"]["review_until"]="2026-12-17";self.assertRejected(self.doc)
+    def test_history_requires_distinct_scope(self):
+        self.doc['fields'].append('history')
+        with self.assertRaises(ValueError): rights.check(self.doc,rights.DESTINATION,self.day,True)
+        self.doc['sources']['rank_history']=copy.deepcopy(self.doc['sources']['market_history'])
+        self.assertTrue(rights.check(self.doc,rights.DESTINATION,self.day,True))
     def test_extra_fields(self):
         self.doc["fields"].append("price");self.assertRejected(self.doc)
 
@@ -42,6 +47,15 @@ class PayloadTests(unittest.TestCase):
         "rows":[{"code":"999999","name":"SYNTHETIC TEST ONLY","market":"KOSPI","rank":1,
         "score":20,"areas":dict.fromkeys(ranks.AREAS,4),"short_term":False}]}
     def test_good(self): ranks.validate(self.raw)
+    def test_history_optional(self):
+        self.raw['history_dates']=['2026-12-16','2026-12-17']
+        self.raw['rows'][0]['history']=[None,1]
+        ranks.validate(self.raw,True)
+        with self.assertRaises(ValueError): ranks.validate(self.raw,False)
+    def test_history_mismatch(self):
+        self.raw['history_dates']=['2026-12-17']
+        self.raw['rows'][0]['history']=[2]
+        with self.assertRaises(ValueError): ranks.validate(self.raw,True)
     def test_raw_price(self):
         self.raw["rows"][0]["price"]=100
         with self.assertRaises(ValueError): ranks.validate(self.raw)

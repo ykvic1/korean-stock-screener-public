@@ -1,5 +1,6 @@
 """Prepare the public scores and the existing short-term search flag."""
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -19,7 +20,10 @@ def main():
     asof, deadline = preopen_window(
         datetime.now(KST).date(), exchange_calendars.get_calendar("XKRX")
     )
-    result = verified_projection(docs, asof, REQUIRED | {"areas"}, served=download)
+    fields = REQUIRED | {"areas"}
+    if os.environ.get("PUBLIC_HISTORY") == "true":
+        fields.add("history")
+    result = verified_projection(docs, asof, fields, served=download)
     codes = set(json.loads(subprocess.check_output([
         "node", str(Path(__file__).with_name("short-term-codes.cjs")),
         str(docs / "short-term.js"), str(docs / "data.json"),
