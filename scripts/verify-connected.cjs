@@ -1,14 +1,14 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const PUBLIC_URL = 'https://ykvic1.github.io/korean-stock-screener-public/';
+const PUBLIC_URL = 'https://ykvic1.github.io/screener/';
 const kst = d => new Date(d.getTime() + 9 * 3600000).toISOString().replace('Z', '+09:00');
 const day = d => kst(d).slice(0, 10);
 
 async function audit({expected, auditDay, fetcher = fetch, clock = () => new Date()}) {
   const record = {
     audit_day_kst: auditDay, expected_asof: expected, observed_asof: null,
-    checked_at_kst: null,
+    checked_at_kst: null, public_http_status: null,
     access: 'UNCONFIRMED', prior_session_rankings: 'UNCONFIRMED',
     before_0800: 'UNCONFIRMED'
   };
@@ -18,6 +18,7 @@ async function audit({expected, auditDay, fetcher = fetch, clock = () => new Dat
       throw Error('Expected KRX session unavailable');
     const res = await fetcher(PUBLIC_URL + '?health=' + clock().getTime(),
       {cache:'no-store', credentials:'omit', signal:AbortSignal.timeout(30000)});
+    record.public_http_status = Number.isInteger(res.status) ? res.status : null;
     if (!res.ok) { record.access = 'FAIL'; throw Error('Public page HTTP failure'); }
     const html = await res.text();
     const code = html.split('// CONNECTED_ENGINE_START')[1]?.split('// CONNECTED_ENGINE_END')[0];
