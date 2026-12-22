@@ -2,7 +2,8 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {audit} = require('./verify-connected.cjs');
 const expected='2026-12-21', auditDay='2026-12-22';
-const run=(stamp, data=expected, mode='ok')=>audit({expected,auditDay,clock:()=>new Date(stamp),fetcher:async()=>{
+const run=(stamp, data=expected, mode='ok')=>audit({expected,auditDay,clock:()=>new Date(stamp),fetcher:async(url)=>{
+  assert.ok(url.startsWith('https://ykvic1.github.io/screener/?health='));
   if(mode==='offline') throw Error('network');
   if(mode==='http') return {ok:false};
   const html=mode==='invalid'?'unavailable':`// CONNECTED_ENGINE_START
