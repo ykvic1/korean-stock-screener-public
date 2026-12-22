@@ -6,7 +6,9 @@ on:
   pull_request:
     paths: ['.github/workflows/refresh.yml', 'scripts/**', 'index.html', 'short-term.*']
   schedule:
-    - cron: '22,39,52 22 * * 1-5'
+    # KST Mon-Sat: early evidence attempts tolerate scheduler queue delays.
+    - cron: '20 21 * * 0-5'
+    - cron: '10,42,52 22 * * 0-5'
     - cron: '20 5 * * 1-5'
   workflow_dispatch:
 
@@ -32,18 +34,35 @@ jobs:
       - run: python scripts/test-public-release.py -v
       - run: node --check scripts/short-term-codes.cjs
       - run: node scripts/test-preview.cjs
+      - run: node --test scripts/test-connected.cjs
       - run: node --check short-term.js
       - run: node scripts/test-short-term-page.cjs
 
   connected-health:
-    # No artifacts, writes, provider requests, or publication. Read existing personal Pages only.
+    # Read the live public page and its existing connected data; aggregate logs only.
     if: github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+      - name: Resolve previous KRX session (KST)
+        run: |
+          python -m pip install --quiet 'exchange-calendars==4.13.1'
+          python - <<'PY' >> "$GITHUB_ENV"
+          from datetime import datetime, timedelta
+          from zoneinfo import ZoneInfo
+          import exchange_calendars
+          today = datetime.now(ZoneInfo('Asia/Seoul')).date()
+          prior = today - timedelta(days=1)
+          session = exchange_calendars.get_calendar('XKRX').date_to_session(prior.isoformat(), direction='previous')
+          print(f'AUDIT_DAY_KST={today.isoformat()}')
+          print(f'EXPECTED_KRX_ASOF={session.date().isoformat()}')
+          PY
       - run: node scripts/verify-connected.cjs
 
   stage:
