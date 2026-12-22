@@ -1,6 +1,6 @@
 # Korean Stock Screener — Public V1.0
 
-User-approved public UI release: 2026-12-18. https://ykvic1.github.io/korean-stock-screener-public/ . The earlier /screener site is a separate repository. The default page and short-term URL connect directly to the existing personal Pages; no changes to personal collection, scoring, or 08:00 operations. The page remains noindex to avoid unsolicited search-engine promotion during initial acceptance.
+User-approved public UI release: 2026-12-18. https://ykvic1.github.io/screener/ . The legacy public repository URL redirects to this live public site; morning health checks the canonical page directly. The default page and short-term URL connect directly to the existing personal Pages; no changes to personal collection, scoring, or 08:00 operations. The page remains noindex to avoid unsolicited search-engine promotion during initial acceptance.
 
 ## Operation
 
